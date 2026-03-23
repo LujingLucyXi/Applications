@@ -1,0 +1,123 @@
+import json
+import os
+from datetime import datetime
+from pathlib import Path
+
+class FitnessTracker:
+    def __init__(self, data_file='fitness_data.json'):
+        self.data_file = data_file
+        self.workouts = self.load_data()
+    
+    def load_data(self):
+        """Load workout data from JSON file"""
+        if os.path.exists(self.data_file):
+            with open(self.data_file, 'r') as f:
+                return json.load(f)
+        return []
+    
+    def save_data(self):
+        """Save workout data to JSON file"""
+        with open(self.data_file, 'w') as f:
+            json.dump(self.workouts, f, indent=2)
+    
+    def add_workout(self, exercise, duration_minutes, calories_burned, intensity='medium'):
+        """Add a new workout"""
+        workout = {
+            'date': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+            'exercise': exercise,
+            'duration': duration_minutes,
+            'calories': calories_burned,
+            'intensity': intensity
+        }
+        self.workouts.append(workout)
+        self.save_data()
+        print(f"✓ Added: {exercise} ({duration_minutes} min, {calories_burned} cal)")
+    
+    def view_workouts(self, last_n=None):
+        """View recent workouts"""
+        if not self.workouts:
+            print("No workouts recorded yet!")
+            return
+        
+        display = self.workouts[-last_n:] if last_n else self.workouts
+        print("\n" + "="*70)
+        print(f"{'Date':<20} {'Exercise':<15} {'Duration':<12} {'Calories':<12} {'Intensity':<10}")
+        print("="*70)
+        for w in display:
+            print(f"{w['date']:<20} {w['exercise']:<15} {w['duration']} min{'':<6} {w['calories']:<12} {w['intensity']:<10}")
+        print("="*70 + "\n")
+    
+    def get_stats(self):
+        """Get overall statistics"""
+        if not self.workouts:
+            print("No data available!")
+            return
+        
+        total_calories = sum(w['calories'] for w in self.workouts)
+        total_duration = sum(w['duration'] for w in self.workouts)
+        avg_calories = total_calories / len(self.workouts)
+        
+        print("\n📊 FITNESS STATISTICS")
+        print(f"Total Workouts: {len(self.workouts)}")
+        print(f"Total Duration: {total_duration} minutes")
+        print(f"Total Calories Burned: {total_calories}")
+        print(f"Average Calories per Workout: {avg_calories:.1f}\n")
+    
+    def search_by_exercise(self, exercise):
+        """Search workouts by exercise type"""
+        matches = [w for w in self.workouts if exercise.lower() in w['exercise'].lower()]
+        if not matches:
+            print(f"No workouts found for '{exercise}'")
+            return
+        
+        print(f"\n📋 Workouts for '{exercise}':")
+        for w in matches:
+            print(f"  {w['date']} - {w['duration']} min, {w['calories']} cal, Intensity: {w['intensity']}")
+        print()
+
+def main():
+    tracker = FitnessTracker()
+    
+    while True:
+        print("\n🏋️  FITNESS TRACKER")
+        print("1. Add Workout")
+        print("2. View All Workouts")
+        print("3. View Recent Workouts (Last 5)")
+        print("4. Get Statistics")
+        print("5. Search by Exercise")
+        print("6. Exit")
+        
+        choice = input("\nSelect option (1-6): ").strip()
+        
+        if choice == '1':
+            exercise = input("Exercise (e.g., Running, Weight Training): ").strip()
+            try:
+                duration = int(input("Duration (minutes): "))
+                calories = int(input("Calories burned: "))
+                intensity = input("Intensity (light/medium/high) [default: medium]: ").strip() or 'medium'
+                tracker.add_workout(exercise, duration, calories, intensity)
+            except ValueError:
+                print("❌ Invalid input! Please enter numbers for duration and calories.")
+        
+        elif choice == '2':
+            tracker.view_workouts()
+        
+        elif choice == '3':
+            tracker.view_workouts(last_n=5)
+        
+        elif choice == '4':
+            tracker.get_stats()
+        
+        elif choice == '5':
+            exercise = input("Search for exercise: ").strip()
+            tracker.search_by_exercise(exercise)
+        
+        elif choice == '6':
+            print("Goodbye! Keep up the great work! 💪")
+            break
+        
+        else:
+            print("❌ Invalid option! Please try again.")
+
+if __name__ == '__main__':
+    main()
